@@ -528,9 +528,11 @@ client := ezclassify.New(
 
 ### Timeouts
 
-Every call finishes within the client's timeout, 30 seconds unless you set another. The bound covers the whole request: connecting, waiting for the answer, reading the full body, any redirect a supplied client follows, and any retry your transport makes, which share what is left of it rather than starting over. It holds when you pass `context.Background()`, when the client given to `WithHTTPClient` has no `Timeout`, and when a transport you supply ignores the request context, since the SDK stops waiting on it at the deadline. A call that runs out of time returns an error matching `errors.Is(err, context.DeadlineExceeded)`.
+The client allows 30 seconds per HTTP request by default. Connecting, waiting for the answer, reading the full body, redirects and transport retries share one deadline. The SDK stops waiting at that deadline even if the transport ignores the request context. A timeout returns an error matching `errors.Is(err, context.DeadlineExceeded)`.
 
-`WithTimeout` sets the bound and must be positive; it panics on zero or less. It overrides the `Timeout` of a client given to `WithHTTPClient`, and a supplied client without one gets the 30 second default. A `context.Context` deadline shorter than the client's wins, so pass one for a single call that must answer sooner. Cancelling the context ends the call with an error matching `errors.Is(err, context.Canceled)`.
+With `"latest"` or an empty version, `cx.Scheme.Summary(ctx)` may first fetch the Context description to resolve the version. The description and the summary each get their own timeout. To limit the whole call, pass a context with a deadline.
+
+`WithTimeout` overrides the `Timeout` of a client given to `WithHTTPClient` and panics on zero or less. A supplied client without a timeout gets the 30-second default. The earlier of the request and context deadlines wins. Canceling the context ends the call with an error matching `errors.Is(err, context.Canceled)`.
 
 ```go
 client := ezclassify.New(baseURL, ezclassify.WithTimeout(10*time.Second))

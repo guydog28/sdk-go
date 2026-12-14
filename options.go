@@ -67,15 +67,17 @@ func WithCredentials(credentials RestClientCredentials) Option {
 	return func(config *clientConfig) { config.credentials = credentials }
 }
 
-// WithTimeout bounds each call to d: connecting, waiting for the answer,
-// reading the whole response body, the redirects a supplied client follows and the
-// retries a supplied transport makes, which all share the one deadline. It
-// holds even when a transport supplied with [WithHTTPClient] ignores the
-// request context. A call that runs out of time fails with an error matching
-// [context.DeadlineExceeded]; a shorter deadline on the call's
-// [context.Context] wins. WithTimeout overrides the Timeout of a client
-// supplied with [WithHTTPClient], whichever option comes first. Without it a
-// client allows 30 seconds.
+// WithTimeout sets a deadline of d for each HTTP request. Connecting, reading
+// the whole response body, redirects and transport retries share that deadline.
+// A scheme read may first fetch the Context description to resolve its version.
+// Each request gets its own deadline. To bound the entire call, pass a
+// [context.Context] with a deadline.
+//
+// The SDK stops waiting even when a transport supplied with [WithHTTPClient]
+// ignores the request context. The earlier deadline wins and the error matches
+// [context.DeadlineExceeded]. WithTimeout overrides the Timeout of a supplied
+// client in either option order. The default is 30 seconds when neither
+// option supplies a timeout.
 //
 // There is no way to wait indefinitely: WithTimeout panics on a duration of
 // zero or less, which is a programming error. Pass a long duration for slow
